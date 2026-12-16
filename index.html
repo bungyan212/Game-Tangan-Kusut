@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tantangan Kelas: Tangan Kusut (Classroom Relay & Time Attack)</title>
+  <style>
+    :root {
+      --bg-outer: #e6efe9;
+      --bg-panel: #ffffff;
+      --field-green: #2e8b57;
+      --field-light: #369e64;
+      --field-line: rgba(255, 255, 255, 0.72);
+      --text-dark: #132a1e;
+      --text-muted: #4a6658;
+      --team-red: #e63946;
+      --team-blue: #2563eb;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --border-soft: #cde0d5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(160deg, #e3f1e8 0%, #d4e8dc 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 12px 16px;
+      overflow-x: hidden;
+    }
+
+    /* Kontainer Utama Responsif */
+    .app-shell {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    /* Header Papan Skor Kelas */
+    .topbar {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(19, 42, 30, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(234, 88, 12, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Kontrol Mode & Tombol Cepat */
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-mode {
+      background: #eef6f1;
+      color: var(--text-dark);
+      border: 1.5px solid var(--border-soft);
+    }
+
+    .btn-mode.active {
+      background: #132a1e;
+      color: #ffffff;
+      border-color: #132a1e;
+    }
+
+    .btn-hint {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1.5px solid #fcd34d;
+    }
+
+    .btn-hint:hover:not(:disabled) {
+      background: #fde68a;
+    }
+
+    .btn-sound {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1.5px solid #bfdbfe;
+    }
+
+    .btn-guide {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    /* HUD Statistik Babak & Tim */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .hud-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 10px;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(19, 42, 30, 0.05);
+    }
+
+    .hud-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .hud-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text-dark);
+    }
+
+    .val-danger { color: #dc2626; }
+    .val-safe { color: #059669; }
+    .val-amber { color: #d97706; }
+    .val-blue { color: #2563eb; }
+
+    /* Banner Giliran Tim (Khusus Mode Kompetisi Tim) */
+    .team-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-radius: 14px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.86rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .team-banner.red-turn {
+      display: flex;
+      background: linear-gradient(90deg, #dc2626, #ef4444);
+    }
+
+    .team-banner.blue-turn {
+      display: flex;
+      background: linear-gradient(90deg, #1d4ed8, #3b82f6);
+    }
+
+    /* Area Kanvas Lapangan Taktik */
+    .field-container {
+      position: relative;
+      width: 100%;
+      height: 54vh;
+      min-height: 340px;
+      max-height: 540px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 4px solid #ffffff;
+      box-shadow: 0 12px 30px rgba(19, 42, 30, 0.16);
+      background: var(--field-green);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Legenda & Peringatan Genggaman di Atas Kanvas */
+    .field-legend {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    /* Toast Peringatan Menyentak / Genggaman Kencang */
+    .grip-alert {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #b91c1c;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 15;
+      white-space: nowrap;
+    }
+
+    .grip-alert.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Footer Kontrol Bawah */
+    .bottombar {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stage-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1.5px solid #e2e8f0;
+    }
+
+    .pill.current {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+
+    .pill.done {
+      background: #d1fae5;
+      color: #065f46;
+      border-color: #10b981;
+    }
+
+    .bottom-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-primary {
+      background: #f59e0b;
+      color: #132a1e;
+    }
+
+    /* Modal Dialog Umum */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 22px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+      border: 2px solid var(--border-soft);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .close-x {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: #f1f5f9;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .mode-card {
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: #f8fafc;
+      text-align: left;
+    }
+
+    .mode-card:hover {
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+
+    .mode-card.selected {
+      border-color: #059669;
+      background: #d1fae5;
+    }
+
+    .mode-card h4 {
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text-dark);
+    }
+
+    .mode-card p {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .reflection-box {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .reflection-box h4 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #166534;
+      margin-bottom: 6px;
+    }
+
+    .reflection-box ol {
+      padding-left: 18px;
+      font-size: 0.8rem;
+      color: #14532d;
+      line-height: 1.45;
+    }
+
+    .reflection-box li + li {
+      margin-top: 5px;
+    }
+
+    .score-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .score-item {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .score-item span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .score-item strong {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .team-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .team-box {
+      border-radius: 14px;
+      padding: 10px;
+      border: 2px solid transparent;
+    }
+
+    .team-box.red {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .team-box.blue {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .team-box.winner {
+      box-shadow: 0 0 0 3px #f59e0b;
+    }
+
+    @media (max-width: 640px) {
+      .hud-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .mode-select-grid, .team-compare {
+        grid-template-columns: 1fr;
+      }
+      .field-container {
+        height: 48vh;
+        min-height: 310px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🤝</div>
+        <div>
+          <div class="brand-title">Tantangan Kelas: Tangan Kusut</div>
+          <div class="brand-sub">Classroom Relay & Time Attack • Media Pembelajaran Interaktif</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="modeTimeBtn" class="btn btn-mode active" title="Mode Tantangan Waktu 3 Babak">⏱️ Time Attack</button>
+        <button id="modeTeamBtn" class="btn btn-mode" title="Kompetisi Tim Merah vs Tim Biru">🏆 Tim Kelas</button>
+        <button id="hintBtn" class="btn btn-hint" title="Sorot simpul utama">💡 Petunjuk (2)</button>
+        <button id="soundBtn" class="btn btn-sound" title="Suara Efek">🔊 ON</button>
+        <button id="guideBtn" class="btn btn-guide">📘 Panduan</button>
+      </div>
+    </header>
+
+    <!-- Banner Giliran Tim (Muncul saat Mode Kompetisi Tim) -->
+    <div id="teamBanner" class="team-banner">
+      <span id="teamTurnLabel">🔴 GILIRAN TIM MERAH — Urai Simpul Secepat & Sehemat Langkah Mungkin!</span>
+      <span id="teamStageLabel">Tantangan: 8 Siswa</span>
+    </div>
+
+    <!-- HUD Statistik -->
+    <section class="hud-grid">
+      <div class="hud-card">
+        <div class="hud-label">Simpul Kusut</div>
+        <div id="hudCrossings" class="hud-val val-danger">0</div>
+      </div>
+      <div class="hud-card">
+        <div id="hudTimerLabel" class="hud-label">Sisa Waktu</div>
+        <div id="hudTimer" class="hud-val val-amber">01:30</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Langkah / Kuota</div>
+        <div id="hudMoves" class="hud-val val-blue">0 / 18</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Skor Kelas</div>
+        <div id="hudScore" class="hud-val val-safe">0</div>
+      </div>
+    </section>
+
+    <!-- Kanvas Lapangan Taktik -->
+    <main class="field-container" id="fieldContainer">
+      <canvas id="tacticCanvas"></canvas>
+
+      <!-- Toast Peringatan Genggaman -->
+      <div id="gripAlert" class="grip-alert">⚠️ Genggaman Hampir Lepas! Pelan-pelan menggeser teman!</div>
+
+      <!-- Legenda Bawah Kanvas -->
+      <div class="field-legend">
+        <div class="legend-items">
+          <span><i class="dot" style="background:#2563eb;"></i>Tangan Kiri</span>
+          <span><i class="dot" style="background:#f97316;"></i>Tangan Kanan</span>
+          <span><i class="dot" style="background:#ef4444;"></i>Lengan Kusut (✕)</span>
+          <span><i class="dot" style="background:#10b981;"></i>Aman Terurai (✓)</span>
+        </div>
+        <span style="color:#4a6658;">Seret siswa dengan halus tanpa menyentak</span>
+      </div>
+    </main>
+
+    <!-- Footer Kontrol & Progres Babak -->
+    <footer class="bottombar">
+      <div id="stagePills" class="stage-pills">
+        <span class="pill current">Babak 1: Pemanasan (6)</span>
+        <span class="pill">Babak 2: Kerja Tim (8)</span>
+        <span class="pill">Babak 3: Master Taktik (10)</span>
+      </div>
+
+      <div class="bottom-buttons">
+        <button id="circleSnapBtn" class="btn btn-secondary">⭕ Rapikan Formasi</button>
+        <button id="restartBtn" class="btn btn-primary">🔄 Mulai Ulang</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Awal / Panduan Pembelajaran -->
+  <div id="introModal" class="modal-backdrop open">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🎓 Tantangan Kelas: Tangan Kusut</h3>
+        <button class="close-x" id="closeIntroBtn">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:#334155; line-height:1.45;">
+        Adaptasi digital permainan kelompok <strong>Tangan Kusut (Human Knot)</strong> untuk melatih kerja sama tim, komunikasi spasial, dan strategi pemecahan masalah di kelas atau perkuliahan.
+      </p>
+
+      <div class="mode-select-grid">
+        <div class="mode-card selected" data-pick="time">
+          <h4>⏱️ Mode Time Attack (3 Babak)</h4>
+          <p>Selesaikan 3 level beruntun (6, 8, hingga 10 siswa) dalam 90 detik + bonus waktu tiap babak selesai.</p>
+        </div>
+        <div class="mode-card" data-pick="team">
+          <h4>🏆 Mode Kompetisi Tim Kelas</h4>
+          <p><strong>Tim Merah vs Tim Biru</strong> bergantian mengurai simpul 8 siswa. Pemenang dinilai dari waktu & efisiensi langkah!</p>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:10px 12px; font-size:0.78rem; color:#334155; line-height:1.45;">
+        <strong>Aturan Permainan:</strong>
+        <ul style="padding-left:18px; margin-top:4px;">
+          <li><strong>Tangan Kiri (Biru)</strong> & <strong>Tangan Kanan (Oranye)</strong> tiap siswa terhubung ke siswa lain dan tidak boleh terlepas.</li>
+          <li><strong>Geser Halus:</strong> Menyeret siswa terlalu cepat/menyentak memicu peringatan <em>"Genggaman Hampir Lepas!"</em> dan penalti waktu/skor.</li>
+          <li><strong>Kuota Langkah & Petunjuk:</strong> Gunakan tombol <strong>💡 Petunjuk</strong> (maks 2x) untuk menyorot simpul tersulit sebagai bahan diskusi kelas.</li>
+        </ul>
+      </div>
+
+      <button id="startGameBtn" class="btn btn-guide" style="width:100%; justify-content:center; padding:12px; font-size:0.92rem; margin-top:14px;">
+        🚀 Mulai Tantangan Kelas Sekarang!
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Transisi Babak / Giliran Tim -->
+  <div id="transitionModal" class="modal-backdrop">
+    <div class="modal-card" style="text-align:center;">
+      <div id="transEmoji" style="font-size:2.6rem; margin-bottom:6px;">🎉</div>
+      <h3 id="transTitle" class="modal-title">Babak 1 Selesai!</h3>
+      <p id="transDesc" style="font-size:0.84rem; color:#475569; margin-top:4px; line-height:1.4;">
+        Semua lengan berhasil terurai rapi!
+      </p>
+      <div id="transStats" class="score-summary"></div>
+      <button id="transContinueBtn" class="btn btn-guide" style="width:100%; justify-content:center; padding:11px; font-size:0.9rem;">
+        Lanjut ke Babak Berikutnya ▶
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Akhir & Refleksi Pembelajaran Kelas -->
+  <div id="endModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="endTitle" class="modal-title">🏆 Tantangan Kelas Selesai!</h3>
+        <button class="close-x" id="closeEndBtn">✕</button>
+      </div>
+      <p id="endSubtitle" style="font-size:0.84rem; color:#334155;">
+        Berikut ringkasan performa dan bahan diskusi refleksi untuk peserta didik:
+      </p>
+
+      <!-- Perbandingan Tim (Muncul pada Mode Tim) -->
+      <div id="teamResultSection" class="team-compare" style="display:none;"></div>
+
+      <!-- Ringkasan Skor Utama -->
+      <div id="endStatsGrid" class="score-summary"></div>
+
+      <!-- Panel Refleksi Pembelajaran -->
+      <div class="reflection-box">
+        <h4>💬 Pertanyaan Refleksi Diskusi Kelas (Dosen / Guru):</h4>
+        <ol id="reflectionQuestions">
+          <li>Strategi apa yang paling efektif saat mengurai simpul: memindahkan siswa di bagian tengah kerumunan terlebih dahulu atau memutar posisi siswa di sisi luar?</li>
+          <li>Jika permainan ini dipraktikkan langsung secara fisik di lapangan, bagaimana peran komunikasi lisan dan pemimpin kelompok agar genggaman tangan tidak terlepas?</li>
+        </ol>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button id="playAgainEndBtn" class="btn btn-guide" style="flex:1; justify-content:center; padding:11px;">
+          🔄 Main Lagi
+        </button>
+        <button id="switchModeEndBtn" class="btn btn-primary" style="flex:1; justify-content:center; padding:11px;">
+          🔀 Ganti Mode
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Tantangan Kelas: Tangan Kusut (Classroom Relay & Time Attack)
+     * Game edukasi HTML5 Canvas 2D mandiri tanpa dependensi eksternal.
+     */
+    const canvas = document.getElementById('tacticCanvas');
+    const ctx = canvas.getContext('2d');
+    const fieldContainer = document.getElementById('fieldContainer');
+
+    // Elemen UI
+    const hudCrossings = document.getElementById('hudCrossings');
+    const hudTimer = document.getElementById('hudTimer');
+    const hudTimerLabel = document.getElementById('hudTimerLabel');
+    const hudMoves = document.getElementById('hudMoves');
+    const hudScore = document.getElementById('hudScore');
+    const stagePills = document.getElementById('stagePills');
+    const teamBanner = document.getElementById('teamBanner');
+    const teamTurnLabel = document.getElementById('teamTurnLabel');
+    const teamStageLabel = document.getElementById('teamStageLabel');
+    const gripAlert = document.getElementById('gripAlert');
+    const hintBtn = document.getElementById('hintBtn');
+    const soundBtn = document.getElementById('soundBtn');
+
+    // Modals
+    const introModal = document.getElementById('introModal');
+    const transitionModal = document.getElementById('transitionModal');
+    const endModal = document.getElementById('endModal');
+
+    // Konfigurasi Babak Time Attack
+    const TIME_STAGES = [
+      { stage: 1, title: 'Babak 1: Pemanasan', count: 6, budget: 14, bonusTime: 18 },
+      { stage: 2, title: 'Babak 2: Kerja Tim', count: 8, budget: 20, bonusTime: 22 },
+      { stage: 3, title: 'Babak 3: Master Taktik', count: 10, budget: 26, bonusTime: 0 }
+    ];
+
+    // Daftar Nama Siswa Nusantara
+    const STUDENT_NAMES = [
+      'Fian', 'Wildan', 'Angga', 'Fatimah', 'Nisa',
+      'Ilmi', 'Ais', 'Jamal', 'Nadif', 'Abdee'
+    ];
+
+    // Warna Jersey Siswa
+    const JERSEY_COLORS = [
+      '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899',
+      '#06b6d4', '#eab308', '#6366f1', '#f97316', '#14b8a6'
+    ];
+
+    // State Permainan Global
+    let gameMode = 'time'; // 'time' | 'team'
+    let soundEnabled = true;
+    let isRunning = false;
+    let timerInterval = null;
+
+    // State Level & Karakter
+    let nodes = [];
+    let edges = [];
+    let draggingNode = null;
+    let dragOffset = { x: 0, y: 0 };
+    let lastPointerPos = { x: 0, y: 0 };
+    let lastPointerTime = 0;
+    let gripCooldown = 0;
+    let hasDraggedMoved = false;
+
+    // Statistik Progres
+    let currentStageIdx = 0;
+    let timeRemaining = 90; // detik untuk Time Attack
+    let teamElapsed = 0;    // detik berjalan untuk Mode Tim
+    let movesUsed = 0;
+    let moveBudget = 14;
+    let totalMovesAll = 0;
+    let totalScore = 0;
+    let gripPenalties = 0;
+    let hintsRemaining = 2;
+    let highlightedNodeId = null;
+    let hintTimer = 0;
+
+    // State Mode Kompetisi Tim Kelas (Merah vs Biru)
+    let activeTeam = 'red'; // 'red' | 'blue'
+    let teamResults = {
+      red: null,
+      blue: null
+    };
+
+    // Partikel Efek Visual (Percikan Simpul & Konfeti)
+    let sparks = [];
+    let confetti = [];
+    let animPhase = 0;
+
+    // =========================================================
+    // SINTESIS EFEK SUARA WEB AUDIO API (TANPA FILE EKSTERNAL)
+    // =========================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.14) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function playStepSound() {
+      playTone(290, 'triangle', 0.08, 0.12);
+    }
+
+    function playClingSound() {
+      playTone(780, 'sine', 0.14, 0.16);
+      setTimeout(() => playTone(1040, 'sine', 0.18, 0.14), 70);
+    }
+
+    function playGripWarningSound() {
+      playTone(190, 'sawtooth', 0.14, 0.16);
+      setTimeout(() => playTone(150, 'sawtooth', 0.16, 0.16), 110);
+    }
+
+    function playFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        setTimeout(() => playTone(n, 'triangle', 0.26, 0.16), idx * 105);
+      });
+    }
+
+    // =========================================================
+    // INISIALISASI KANVAS & RESPONSIVITAS
+    // =========================================================
+    function resizeCanvas() {
+      const rect = fieldContainer.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const oldW = canvas.width / dpr || rect.width;
+      const oldH = canvas.height / dpr || rect.height;
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (nodes.length > 0 && oldW > 0 && oldH > 0) {
+        const sx = rect.width / oldW;
+        const sy = rect.height / oldH;
+        const r = getStudentRadius();
+        nodes.forEach(n => {
+          n.x = Math.max(r + 14, Math.min(rect.width - r - 14, n.x * sx));
+          n.y = Math.max(r + 14, Math.min(rect.height - r - 48, n.y * sy));
+        });
+      }
+    }
+
+    function getStudentRadius() {
+      return fieldContainer.clientWidth < 520 ? 21 : 25;
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    }
+
+    // =========================================================
+    // PEMBANGKIT LEVEL SIMPUL (PLANAR CYCLE GRAPH)
+    // =========================================================
+    function buildKnotStage(studentCount, budget) {
+      moveBudget = budget;
+      movesUsed = 0;
+      highlightedNodeId = null;
+      hintTimer = 0;
+      confetti = [];
+      sparks = [];
+
+      const w = fieldContainer.clientWidth;
+      const h = fieldContainer.clientHeight - 38;
+      const cx = w / 2;
+      const cy = h / 2 + 4;
+      const ringR = Math.min(w, h) * 0.35;
+      const radius = getStudentRadius();
+
+      // Acak urutan siklus tangan agar setiap pasangan memiliki 1 tangan kiri (biru) & 1 tangan kanan (oranye)
+      let cycleOrder = Array.from({ length: studentCount }, (_, i) => i);
+      let tries = 0;
+
+      do {
+        for (let i = cycleOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cycleOrder[i], cycleOrder[j]] = [cycleOrder[j], cycleOrder[i]];
+        }
+
+        nodes = [];
+        for (let i = 0; i < studentCount; i++) {
+          const angle = (i / studentCount) * Math.PI * 2 - Math.PI / 2;
+          nodes.push({
+            id: i,
+            name: STUDENT_NAMES[i % STUDENT_NAMES.length],
+            x: cx + Math.cos(angle) * ringR,
+            y: cy + Math.sin(angle) * ringR,
+            radius,
+            jersey: JERSEY_COLORS[i % JERSEY_COLORS.length],
+            leftTarget: null,
+            rightTarget: null
+          });
+        }
+
+        // Hubungkan siklus Hamiltonian: tangan kanan siswa A menggenggam tangan kiri siswa B
+        edges = [];
+        for (let i = 0; i < studentCount; i++) {
+          const fromId = cycleOrder[i];
+          const toId = cycleOrder[(i + 1) % studentCount];
+          nodes[fromId].rightTarget = toId;
+          nodes[toId].leftTarget = fromId;
+          edges.push({
+            from: fromId,
+            to: toId,
+            crossing: false,
+            crossPoints: []
+          });
+        }
+        tries++;
+      } while (computeCrossings() < Math.max(3, Math.floor(studentCount * 0.6)) && tries < 35);
+
+      updateHUD();
+    }
+
+    // =========================================================
+    // DETEKSI PERPOTONGAN LENGAN & TITIK SIMPUL
+    // =========================================================
+    function getIntersectionPoint(p1, p2, p3, p4) {
+      const denom = (p4.y - p3.y) * (p2.x - p1.x) - (p4.x - p3.x) * (p2.y - p1.y);
+      if (Math.abs(denom) < 0.0001) return null;
+      const ua = ((p4.x - p3.x) * (p1.y - p3.y) - (p4.y - p3.y) * (p1.x - p3.x)) / denom;
+      const ub = ((p2.x - p1.x) * (p1.y - p3.y) - (p2.y - p1.y) * (p1.x - p3.x)) / denom;
+      if (ua > 0.03 && ua < 0.97 && ub > 0.03 && ub < 0.97) {
+        return {
+          x: p1.x + ua * (p2.x - p1.x),
+          y: p1.y + ua * (p2.y - p1.y)
+        };
+      }
+      return null;
+    }
+
+    function computeCrossings() {
+      edges.forEach(e => {
+        e.crossing = false;
+        e.crossPoints = [];
+      });
+
+      let count = 0;
+      for (let i = 0; i < edges.length; i++) {
+        for (let j = i + 1; j < edges.length; j++) {
+          const e1 = edges[i];
+          const e2 = edges[j];
+          // Abaikan dua lengan yang berasal dari siswa yang sama
+          if (
+            e1.from === e2.from || e1.from === e2.to ||
+            e1.to === e2.from || e1.to === e2.to
+          ) {
+            continue;
+          }
+
+          const a = nodes[e1.from];
+          const b = nodes[e1.to];
+          const c = nodes[e2.from];
+          const d = nodes[e2.to];
+          const pt = getIntersectionPoint(a, b, c, d);
+
+          if (pt) {
+            e1.crossing = true;
+            e2.crossing = true;
+            e1.crossPoints.push(pt);
+            count++;
+          }
+        }
+      }
+      return count;
+    }
+
+    // =========================================================
+    // KONTROL MODE PERMAINAN & TIMER
+    // =========================================================
+    function startSession(selectedMode) {
+      gameMode = selectedMode;
+      introModal.classList.remove('open');
+      transitionModal.classList.remove('open');
+      endModal.classList.remove('open');
+
+      document.getElementById('modeTimeBtn').classList.toggle('active', gameMode === 'time');
+      document.getElementById('modeTeamBtn').classList.toggle('active', gameMode === 'team');
+
+      hintsRemaining = 2;
+      updateHintButton();
+      totalScore = 0;
+      totalMovesAll = 0;
+      gripPenalties = 0;
+      isRunning = true;
+
+      clearInterval(timerInterval);
+
+      if (gameMode === 'time') {
+        teamBanner.className = 'team-banner';
+        stagePills.style.display = 'flex';
+        hudTimerLabel.textContent = 'Sisa Waktu';
+        currentStageIdx = 0;
+        timeRemaining = 90;
+        updateStagePills();
+        const st = TIME_STAGES[currentStageIdx];
+        buildKnotStage(st.count, st.budget);
+
+        timerInterval = setInterval(() => {
+          if (!isRunning) return;
+          timeRemaining -= 0.25;
+          if (timeRemaining <= 0) {
+            timeRemaining = 0;
+            updateHUD();
+            finishTimeAttack(false);
+          } else {
+            updateHUD();
+          }
+        }, 250);
+      } else {
+        // Mode Kompetisi Tim Kelas (8 Siswa Setara untuk Tim Merah lalu Tim Biru)
+        stagePills.style.display = 'none';
+        hudTimerLabel.textContent = 'Waktu Tim';
+        activeTeam = 'red';
+        teamResults = { red: null, blue: null };
+        setupTeamTurn('red');
+      }
+    }
+
+    function setupTeamTurn(team) {
+      activeTeam = team;
+      teamElapsed = 0;
+      hintsRemaining = 2;
+      updateHintButton();
+      isRunning = true;
+
+      if (team === 'red') {
+        teamBanner.className = 'team-banner red-turn';
+        teamTurnLabel.textContent = '🔴 GILIRAN TIM MERAH — Urai Simpul Secepat & Sehemat Langkah!';
+      } else {
+        teamBanner.className = 'team-banner blue-turn';
+        teamTurnLabel.textContent = '🔵 GILIRAN TIM BIRU — Kalahkan Catatan Waktu & Langkah Tim Merah!';
+      }
+      teamStageLabel.textContent = 'Tantangan: 8 Siswa • Kuota 20 Langkah';
+
+      buildKnotStage(8, 20);
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!isRunning) return;
+        teamElapsed += 0.25;
+        updateHUD();
+      }, 250);
+    }
+
+    function updateStagePills() {
+      const pills = stagePills.querySelectorAll('.pill');
+      pills.forEach((pill, idx) => {
+        pill.className = 'pill';
+        if (idx < currentStageIdx) pill.classList.add('done');
+        else if (idx === currentStageIdx) pill.classList.add('current');
+      });
+    }
+
+    function updateHintButton() {
+      hintBtn.textContent = `💡 Petunjuk (${hintsRemaining})`;
+      hintBtn.disabled = hintsRemaining <= 0 || !isRunning;
+    }
+
+    function updateHUD() {
+      const crossings = computeCrossings();
+      hudCrossings.textContent = crossings;
+      hudCrossings.className = crossings === 0 ? 'hud-val val-safe' : 'hud-val val-danger';
+
+      if (gameMode === 'time') {
+        hudTimer.textContent = formatClock(timeRemaining);
+        hudTimer.className = timeRemaining <= 15 ? 'hud-val val-danger' : 'hud-val val-amber';
+      } else {
+        hudTimer.textContent = `${teamElapsed.toFixed(1)}s`;
+        hudTimer.className = 'hud-val val-blue';
+      }
+
+      hudMoves.textContent = `${movesUsed} / ${moveBudget}`;
+      hudMoves.className = movesUsed > moveBudget ? 'hud-val val-danger' : 'hud-val val-blue';
+      hudScore.textContent = totalScore;
+    }
+
+    // =========================================================
+    // PENYELESAIAN BABAK & PERHITUNGAN SKOR
+    // =========================================================
+    function handleStageCleared() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      playFanfare();
+      spawnConfettiBurst();
+
+      const efficiencyBonus = Math.max(0, (moveBudget - movesUsed) * 25);
+      const stageBase = 250;
+      const gained = stageBase + efficiencyBonus;
+      totalScore += gained;
+      totalMovesAll += movesUsed;
+      updateHUD();
+
+      if (gameMode === 'time') {
+        const st = TIME_STAGES[currentStageIdx];
+        if (currentStageIdx < TIME_STAGES.length - 1) {
+          timeRemaining += st.bonusTime;
+          document.getElementById('transEmoji').textContent = '🎉';
+          document.getElementById('transTitle').textContent = `${st.title} Terurai!`;
+          document.getElementById('transDesc').textContent =
+            `Hebat! Tim kelas mendapat bonus waktu +${st.bonusTime} detik untuk babak berikutnya.`;
+          document.getElementById('transStats').innerHTML = `
+            <div class="score-item"><span>Langkah</span><strong>${movesUsed}/${moveBudget}</strong></div>
+            <div class="score-item"><span>Bonus Waktu</span><strong>+${st.bonusTime}s</strong></div>
+            <div class="score-item"><span>Poin Babak</span><strong>+${gained}</strong></div>
+          `;
+          setTimeout(() => transitionModal.classList.add('open'), 550);
+        } else {
+          setTimeout(() => finishTimeAttack(true), 600);
+        }
+      } else {
+        // Simpan skor tim aktif
+        const teamScore = Math.max(100, Math.round(1000 - teamElapsed * 12 - movesUsed * 15));
+        teamResults[activeTeam] = {
+          time: teamElapsed,
+          moves: movesUsed,
+          score: teamScore
+        };
+        totalScore = teamScore;
+        updateHUD();
+
+        if (activeTeam === 'red') {
+          document.getElementById('transEmoji').textContent = '🔴';
+          document.getElementById('transTitle').textContent = 'Tim Merah Selesai!';
+          document.getElementById('transDesc').textContent =
+            'Catatan Tim Merah sudah terkunci. Sekarang giliran Tim Biru maju ke papan taktik!';
+          document.getElementById('transStats').innerHTML = `
+            <div class="score-item"><span>Waktu Merah</span><strong>${teamElapsed.toFixed(1)}s</strong></div>
+            <div class="score-item"><span>Langkah</span><strong>${movesUsed}x</strong></div>
+            <div class="score-item"><span>Skor Tim</span><strong>${teamScore}</strong></div>
+          `;
+          document.getElementById('transContinueBtn').textContent = '🔵 Mulai Giliran Tim Biru ▶';
+          setTimeout(() => transitionModal.classList.add('open'), 550);
+        } else {
+          setTimeout(() => finishTeamCompetition(), 600);
+        }
+      }
+    }
+
+    function finishTimeAttack(isVictory) {
+      isRunning = false;
+      clearInterval(timerInterval);
+      if (isVictory) {
+        totalScore += Math.round(timeRemaining * 10);
+        playFanfare();
+      }
+      updateHUD();
+
+      document.getElementById('teamResultSection').style.display = 'none';
+      document.getElementById('endTitle').textContent = isVictory
+        ? '🏆 Semua 3 Babak Berhasil Diurai!'
+        : '⏱️ Waktu Tantangan Habis!';
+      document.getElementById('endSubtitle').textContent = isVictory
+        ? 'Kerja sama kelas luar biasa! Semua formasi siswa kembali membentuk lingkaran sempurna.'
+        : 'Waktu 90 detik telah berakhir. Gunakan hasil ini untuk mengevaluasi strategi urutan langkah kelas.';
+
+      document.getElementById('endStatsGrid').innerHTML = `
+        <div class="score-item"><span>Skor Akhir</span><strong>${totalScore}</strong></div>
+        <div class="score-item"><span>Total Langkah</span><strong>${totalMovesAll}x</strong></div>
+        <div class="score-item"><span>Sisa Waktu</span><strong>${formatClock(timeRemaining)}</strong></div>
+      `;
+
+      endModal.classList.add('open');
+    }
+
+    function finishTeamCompetition() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      playFanfare();
+
+      const r = teamResults.red;
+      const b = teamResults.blue;
+      const redWins = r.score >= b.score;
+
+      document.getElementById('endTitle').textContent = redWins
+        ? '🏆 Pemenang: TIM MERAH!'
+        : '🏆 Pemenang: TIM BIRU!';
+      document.getElementById('endSubtitle').textContent =
+        'Perbandingan performa kedua kelompok berdasarkan kecepatan waktu dan efisiensi jumlah langkah:';
+
+      const teamSection = document.getElementById('teamResultSection');
+      teamSection.style.display = 'grid';
+      teamSection.innerHTML = `
+        <div class="team-box red ${redWins ? 'winner' : ''}">
+          <div style="font-weight:800; color:#b91c1c; font-size:0.88rem;">🔴 TIM MERAH ${redWins ? '👑' : ''}</div>
+          <div style="font-size:0.78rem; color:#334155; margin-top:4px;">
+            Waktu: <strong>${r.time.toFixed(1)}s</strong> • Langkah: <strong>${r.moves}x</strong><br>
+            Skor Tim: <strong>${r.score} poin</strong>
+          </div>
+        </div>
+        <div class="team-box blue ${!redWins ? 'winner' : ''}">
+          <div style="font-weight:800; color:#1d4ed8; font-size:0.88rem;">🔵 TIM BIRU ${!redWins ? '👑' : ''}</div>
+          <div style="font-size:0.78rem; color:#334155; margin-top:4px;">
+            Waktu: <strong>${b.time.toFixed(1)}s</strong> • Langkah: <strong>${b.moves}x</strong><br>
+            Skor Tim: <strong>${b.score} poin</strong>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('endStatsGrid').innerHTML = `
+        <div class="score-item"><span>Selisih Skor</span><strong>${Math.abs(r.score - b.score)}</strong></div>
+        <div class="score-item"><span>Selisih Waktu</span><strong>${Math.abs(r.time - b.time).toFixed(1)}s</strong></div>
+        <div class="score-item"><span>Peringatan Grip</span><strong>${gripPenalties}x</strong></div>
+      `;
+
+      endModal.classList.add('open');
+    }
+
+    // =========================================================
+    // FITUR PETUNJUK (HINT) & RAPIKAN FORMASI
+    // =========================================================
+    function triggerHint() {
+      if (hintsRemaining <= 0 || !isRunning) return;
+
+      // Cari siswa yang lengannya paling banyak terlibat persilangan
+      let bestNodeId = null;
+      let maxCross = 0;
+
+      nodes.forEach(n => {
+        let c = 0;
+        edges.forEach(e => {
+          if ((e.from === n.id || e.to === n.id) && e.crossing) c++;
+        });
+        if (c > maxCross) {
+          maxCross = c;
+          bestNodeId = n.id;
+        }
+      });
+
+      if (bestNodeId !== null) {
+        hintsRemaining--;
+        highlightedNodeId = bestNodeId;
+        hintTimer = 4.0;
+        updateHintButton();
+        playClingSound();
+      }
+    }
+
+    function arrangeCircleFormation() {
+      if (!isRunning) return;
+      const w = fieldContainer.clientWidth;
+      const h = fieldContainer.clientHeight - 38;
+      const cx = w / 2;
+      const cy = h / 2 + 4;
+      const ringR = Math.min(w, h) * 0.35;
+
+      const sorted = [...nodes].sort((a, b) => {
+        return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
+      });
+
+      sorted.forEach((n, idx) => {
+        const ang = (idx / sorted.length) * Math.PI * 2 - Math.PI / 2;
+        n.x = cx + Math.cos(ang) * ringR;
+        n.y = cy + Math.sin(ang) * ringR;
+      });
+
+      movesUsed++;
+      playStepSound();
+      const left = computeCrossings();
+      updateHUD();
+      if (left === 0) handleStageCleared();
+    }
+
+    // =========================================================
+    // PERINGATAN GENGGAMAN HAMPIR LEPAS (PENALTI MENYENTAK)
+    // =========================================================
+    let gripAlertTimeout = null;
+    function showGripWarning() {
+      if (gripCooldown > 0) return;
+      gripCooldown = 1.6;
+      gripPenalties++;
+      playGripWarningSound();
+
+      if (gameMode === 'time') {
+        timeRemaining = Math.max(1, timeRemaining - 2);
+      } else {
+        teamElapsed += 2;
+      }
+      totalScore = Math.max(0, totalScore - 20);
+      updateHUD();
+
+      gripAlert.classList.add('show');
+      clearTimeout(gripAlertTimeout);
+      gripAlertTimeout = setTimeout(() => {
+        gripAlert.classList.remove('show');
+      }, 1600);
+    }
+
+    // =========================================================
+    // RENDERING PAPAN TAKTIK LAPANGAN & KARAKTER SISWA
+    // =========================================================
+    function spawnConfettiBurst() {
+      const w = fieldContainer.clientWidth;
+      const h = fieldContainer.clientHeight;
+      const colors = ['#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#ffffff'];
+      confetti = [];
+      for (let i = 0; i < 85; i++) {
+        confetti.push({
+          x: w / 2,
+          y: h / 2,
+          vx: (Math.random() - 0.5) * 11,
+          vy: (Math.random() - 0.75) * 11,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function drawFieldBackground(w, h) {
+      // Rumput lapangan hijau bergaris selang-seling
+      const stripeCount = 8;
+      const stripeW = w / stripeCount;
+      for (let i = 0; i < stripeCount; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#2e8b57' : '#359861';
+        ctx.fillRect(i * stripeW, 0, stripeW + 1, h);
+      }
+
+      // Garis batas lapangan putih rapi
+      const pad = 16;
+      const usableH = h - 42;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(pad, pad, w - pad * 2, usableH - pad);
+
+      // Garis tengah & lingkaran tengah papan taktik
+      const cx = w / 2;
+      const cy = (usableH + pad) / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, pad);
+      ctx.lineTo(cx, usableH);
+      ctx.stroke();
+
+      const centerCircleR = Math.min(w, usableH) * 0.34;
+      ctx.beginPath();
+      ctx.arc(cx, cy, centerCircleR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Titik tengah lapangan
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.fill();
+    }
+
+    function drawArmsAndHands() {
+      edges.forEach(edge => {
+        const a = nodes[edge.from];
+        const b = nodes[edge.to];
+
+        // Titik bahu kanan siswa A dan bahu kiri siswa B
+        const angAB = Math.atan2(b.y - a.y, b.x - a.x);
+        const startX = a.x + Math.cos(angAB + 0.32) * (a.radius * 0.78);
+        const startY = a.y + Math.sin(angAB + 0.32) * (a.radius * 0.78);
+
+        const angBA = Math.atan2(a.y - b.y, a.x - b.x);
+        const endX = b.x + Math.cos(angBA - 0.32) * (b.radius * 0.78);
+        const endY = b.y + Math.sin(angBA - 0.32) * (b.radius * 0.78);
+
+        const midX = (startX + endX) / 2;
+        const midY = (startY + endY) / 2;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // Lengan Kanan siswa A (Oranye) ke titik genggaman tengah
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(midX, midY);
+        ctx.strokeStyle = edge.crossing ? '#ef4444' : '#fb923c';
+        ctx.lineWidth = edge.crossing ? 5.5 : 5;
+        ctx.stroke();
+
+        // Lengan Kiri siswa B (Biru) ke titik genggaman tengah
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(midX, midY);
+        ctx.strokeStyle = edge.crossing ? '#dc2626' : '#3b82f6';
+        ctx.lineWidth = edge.crossing ? 5.5 : 5;
+        ctx.stroke();
+
+        // Simbol genggaman tangan di tengah (Merah ✕ saat kusut, Hijau ✓ saat aman)
+        ctx.beginPath();
+        ctx.arc(midX, midY, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = edge.crossing ? '#fee2e2' : '#d1fae5';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = edge.crossing ? '#ef4444' : '#10b981';
+        ctx.stroke();
+
+        ctx.fillStyle = edge.crossing ? '#b91c1c' : '#047857';
+        ctx.font = '800 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(edge.crossing ? '✕' : '✓', midX, midY + 0.5);
+
+        // Titik perpotongan menyala berdenyut + percikan kecil jika lengan bersilangan
+        edge.crossPoints.forEach(pt => {
+          const pulseR = 7 + Math.sin(animPhase * 2) * 3;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pulseR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#fef08a';
+          ctx.fill();
+
+          if (Math.random() < 0.18) {
+            sparks.push({
+              x: pt.x,
+              y: pt.y,
+              vx: (Math.random() - 0.5) * 2.6,
+              vy: (Math.random() - 0.5) * 2.6,
+              life: 1.0
+            });
+          }
+        });
+
+        ctx.restore();
+      });
+    }
+
+    function drawStudents() {
+      nodes.forEach(n => {
+        const isDragged = draggingNode && draggingNode.id === n.id;
+        const isHinted = highlightedNodeId === n.id && hintTimer > 0;
+        const r = isDragged ? n.radius * 1.14 : n.radius;
+
+        ctx.save();
+
+        // Sorotan cincin petunjuk (Hint)
+        if (isHinted) {
+          const haloR = r + 8 + Math.sin(animPhase * 2.5) * 4;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, haloR, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+
+        // Bayangan karakter di rumput
+        ctx.beginPath();
+        ctx.ellipse(n.x, n.y + r * 0.85, r * 0.85, r * 0.32, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fill();
+
+        // Bahu / Jersey Olahraga Siswa
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = n.jersey;
+        ctx.fill();
+        ctx.lineWidth = isDragged ? 3.5 : 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Indikator Bahu Kiri (Biru) & Bahu Kanan (Oranye)
+        ctx.beginPath();
+        ctx.arc(n.x - r * 0.72, n.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563eb';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(n.x + r * 0.72, n.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#f97316';
+        ctx.fill();
+        ctx.stroke();
+
+        // Kepala Siswa (Tampak Atas Kartun)
+        ctx.beginPath();
+        ctx.arc(n.x, n.y - r * 0.12, r * 0.48, 0, Math.PI * 2);
+        ctx.fillStyle = '#fde68a';
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Rambut gelap kecil
+        ctx.beginPath();
+        ctx.arc(n.x, n.y - r * 0.22, r * 0.42, Math.PI, 0);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+
+        // Label Nama Siswa di Bawah Lingkaran
+        const badgeW = ctx.measureText(n.name).width + 14;
+        ctx.fillStyle = 'rgba(19, 42, 30, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(n.x - badgeW / 2, n.y + r * 0.56, badgeW, 16, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 10.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.name, n.x, n.y + r * 0.56 + 8.5);
+
+        ctx.restore();
+      });
+    }
+
+    function renderLoop() {
+      const w = fieldContainer.clientWidth;
+      const h = fieldContainer.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      animPhase += 0.06;
+      if (gripCooldown > 0) gripCooldown = Math.max(0, gripCooldown - 0.016);
+      if (hintTimer > 0) {
+        hintTimer -= 0.016;
+        if (hintTimer <= 0) highlightedNodeId = null;
+      }
+
+      drawFieldBackground(w, h);
+      drawArmsAndHands();
+      drawStudents();
+
+      // Render percikan simpul
+      sparks.forEach(s => {
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.05;
+        ctx.fillStyle = `rgba(254, 240, 138, ${Math.max(0, s.life)})`;
+        ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+      });
+      sparks = sparks.filter(s => s.life > 0);
+
+      // Render konfeti kemenangan
+      confetti.forEach(c => {
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += 0.24;
+        c.rot += 0.12;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.55);
+        ctx.restore();
+      });
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================
+    // INTERAKSI DRAG & DROP (MOUSE & LAYAR SENTUH)
+    // =========================================================
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function onPointerDown(e) {
+      if (!isRunning) return;
+      const pos = getPointerPos(e);
+
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        if (Math.hypot(pos.x - n.x, pos.y - n.y) <= n.radius * 1.25) {
+          draggingNode = n;
+          dragOffset.x = pos.x - n.x;
+          dragOffset.y = pos.y - n.y;
+          lastPointerPos = { ...pos };
+          lastPointerTime = performance.now();
+          hasDraggedMoved = false;
+
+          // Angkat siswa ke lapisan teratas
+          nodes.splice(i, 1);
+          nodes.push(n);
+          playStepSound();
+          break;
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!draggingNode || !isRunning) return;
+      if (e.cancelable) e.preventDefault();
+
+      const pos = getPointerPos(e);
+      const now = performance.now();
+      const dt = Math.max(8, now - lastPointerTime);
+      const distMoved = Math.hypot(pos.x - lastPointerPos.x, pos.y - lastPointerPos.y);
+      const speedPxPerMs = distMoved / dt;
+
+      // Deteksi gerakan menyentak terlalu cepat (peringatan genggaman hampir lepas)
+      if (speedPxPerMs > 2.65 && distMoved > 32) {
+        showGripWarning();
+      }
+
+      lastPointerPos = { ...pos };
+      lastPointerTime = now;
+
+      const w = fieldContainer.clientWidth;
+      const h = fieldContainer.clientHeight - 44;
+      const pad = draggingNode.radius + 14;
+
+      const nextX = Math.max(pad, Math.min(w - pad, pos.x - dragOffset.x));
+      const nextY = Math.max(pad, Math.min(h - pad, pos.y - dragOffset.y));
+
+      if (Math.hypot(nextX - draggingNode.x, nextY - draggingNode.y) > 3) {
+        hasDraggedMoved = true;
+      }
+
+      draggingNode.x = nextX;
+      draggingNode.y = nextY;
+      updateHUD();
+    }
+
+    function onPointerUp() {
+      if (!draggingNode) return;
+      const prevCross = parseInt(hudCrossings.textContent, 10);
+      draggingNode = null;
+
+      if (hasDraggedMoved) {
+        movesUsed++;
+      }
+
+      const nowCross = computeCrossings();
+      if (nowCross < prevCross) {
+        playClingSound();
+      }
+      updateHUD();
+
+      if (nowCross === 0 && isRunning) {
+        handleStageCleared();
+      }
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    // =========================================================
+    // EVENT LISTENER TOMBOL UI & MODAL
+    // =========================================================
+    document.querySelectorAll('.mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        gameMode = card.getAttribute('data-pick');
+      });
+    });
+
+    document.getElementById('startGameBtn').addEventListener('click', () => {
+      startSession(gameMode);
+    });
+
+    document.getElementById('closeIntroBtn').addEventListener('click', () => {
+      introModal.classList.remove('open');
+      if (!isRunning && nodes.length === 0) startSession(gameMode);
+    });
+
+    document.getElementById('guideBtn').addEventListener('click', () => {
+      introModal.classList.add('open');
+    });
+
+    document.getElementById('modeTimeBtn').addEventListener('click', () => {
+      startSession('time');
+    });
+
+    document.getElementById('modeTeamBtn').addEventListener('click', () => {
+      startSession('team');
+    });
+
+    document.getElementById('hintBtn').addEventListener('click', triggerHint);
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 ON' : '🔇 OFF';
+      if (soundEnabled) playStepSound();
+    });
+
+    document.getElementById('circleSnapBtn').addEventListener('click', arrangeCircleFormation);
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      startSession(gameMode);
+    });
+
+    document.getElementById('transContinueBtn').addEventListener('click', () => {
+      transitionModal.classList.remove('open');
+      if (gameMode === 'time') {
+        currentStageIdx++;
+        updateStagePills();
+        const st = TIME_STAGES[currentStageIdx];
+        buildKnotStage(st.count, st.budget);
+        isRunning = true;
+        timerInterval = setInterval(() => {
+          if (!isRunning) return;
+          timeRemaining -= 0.25;
+          if (timeRemaining <= 0) {
+            timeRemaining = 0;
+            updateHUD();
+            finishTimeAttack(false);
+          } else {
+            updateHUD();
+          }
+        }, 250);
+      } else {
+        setupTeamTurn('blue');
+      }
+    });
+
+    document.getElementById('playAgainEndBtn').addEventListener('click', () => {
+      startSession(gameMode);
+    });
+
+    document.getElementById('switchModeEndBtn').addEventListener('click', () => {
+      endModal.classList.remove('open');
+      const nextMode = gameMode === 'time' ? 'team' : 'time';
+      startSession(nextMode);
+    });
+
+    document.getElementById('closeEndBtn').addEventListener('click', () => {
+      endModal.classList.remove('open');
+    });
+
+    // Inisialisasi Awal
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      buildKnotStage(6, 14);
+      renderLoop();
+    };
+  </script>
+</body>
+</html>
